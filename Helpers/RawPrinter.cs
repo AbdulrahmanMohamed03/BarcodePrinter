@@ -63,9 +63,10 @@ public static class RawPrinter
     public static void SendRaw(string printerName, string tsplCommands)
     {
         SaveCommandsToFile(tsplCommands);
-        // TSPL expects Windows-1252 (Western) or ASCII.
-        // Using ASCII is safe and compatible with all TSC firmware versions.
-        byte[] bytes = Encoding.ASCII.GetBytes(tsplCommands);
+        // استخدام UTF-8 لدعم النص العربي في أوامر TSPL.
+        // طابعة TSC مع Firmware حديث تدعم UTF-8 عند استخدام CODEPAGE utf-8.
+        // الأوامر والبيانات ASCII (SIZE, GAP, BARCODE...) لا تتأثر بالترميز.
+        byte[] bytes = Encoding.UTF8.GetBytes(tsplCommands);
         SendRawBytes(printerName, bytes);
     }
 

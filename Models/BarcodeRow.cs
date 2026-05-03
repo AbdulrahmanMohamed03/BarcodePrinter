@@ -11,6 +11,13 @@ public class BarcodeRow
     /// <summary>Row number in Excel (1-based), used for error reporting.</summary>
     public int RowNumber { get; set; }
 
+    /// <summary>
+    /// اسم المنتج / العنصر — اختياري.
+    /// يُقرأ من عمود A في Excel عندما يكون الملف ثلاثي الأعمدة
+    /// (الاسم | الباركود | الكمية).
+    /// </summary>
+    public string Name { get; set; } = string.Empty;
+
     /// <summary>The barcode string (Code128 compatible).</summary>
     public string Barcode { get; set; } = string.Empty;
 
@@ -24,5 +31,5 @@ public class BarcodeRow
     public string ValidationError { get; set; } = string.Empty;
 
     public override string ToString() =>
-        $"Row {RowNumber}: Barcode={Barcode}, Qty={Quantity}, Valid={IsValid}";
+        $"Row {RowNumber}: Name={Name}, Barcode={Barcode}, Qty={Quantity}, Valid={IsValid}";
 }

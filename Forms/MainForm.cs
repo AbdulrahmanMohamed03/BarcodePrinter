@@ -103,12 +103,8 @@ public partial class MainForm : Form
             int valid    = _rows.Count(r => r.IsValid);
             int invalid  = _rows.Count(r => !r.IsValid);
             int totalQty = _rows.Sum(r => r.IsValid ? r.Quantity : 0);
-            int bigLabels = _settings.Label.DoubleRow
-                ? (int)Math.Ceiling(totalQty / 2.0)
-                : totalQty;
-            string labelInfo = _settings.Label.DoubleRow
-                ? $"{totalQty} barcodes → {bigLabels} labels (double-column)"
-                : $"{totalQty} labels";
+
+            string labelInfo = BuildLabelCountString(totalQty);
 
             lblFile.Text   = $"File: {Path.GetFileName(path)}";
             lblStatus.Text = $"Loaded {_rows.Count} rows — {valid} valid ({labelInfo})" +
@@ -131,6 +127,20 @@ public partial class MainForm : Form
         }
     }
 
+    private string BuildLabelCountString(int totalQty)
+    {
+        return _settings.Label.SizeMode switch
+        {
+            Models.LabelSizeMode.Split25x38 =>
+                $"{totalQty} barcodes → {(int)Math.Ceiling(totalQty / 2.0)} physical labels (25×38 Split)",
+            Models.LabelSizeMode.Single25x50 =>
+                $"{totalQty} labels (25×50 single)",
+            _ => _settings.Label.DoubleRow
+                ? $"{totalQty} barcodes → {(int)Math.Ceiling(totalQty / 2.0)} labels (double-column)"
+                : $"{totalQty} labels"
+        };
+    }
+
     // ────────────────────────────────────────────────────────
     // GRID POPULATION
     // ────────────────────────────────────────────────────────
@@ -139,10 +149,15 @@ public partial class MainForm : Form
     {
         grid.Rows.Clear();
 
+        bool showName = _rows.Any(r => !string.IsNullOrWhiteSpace(r.Name));
+        // Show/hide Name column based on whether data has names
+        grid.Columns["colName"].Visible = showName;
+
         foreach (var row in _rows)
         {
             int idx = grid.Rows.Add(
                 row.RowNumber,
+                row.Name,
                 row.Barcode,
                 row.IsValid ? row.Quantity.ToString() : "",
                 row.IsValid ? "✓ Valid" : $"✗ {row.ValidationError}"
@@ -213,9 +228,18 @@ public partial class MainForm : Form
         // ── Confirm ──────────────────────────────────────────
         var validRows = _rows.Where(r => r.IsValid).ToList();
         int totalQty  = validRows.Sum(r => r.Quantity);
-        bool dbl      = _settings.Label.DoubleRow;
-        int bigLabels = dbl ? (int)Math.Ceiling(totalQty / 2.0) : totalQty;
-        string modeStr = dbl ? "Double Column (2 per label)" : "Single Column";
+        var sizeMode  = _settings.Label.SizeMode;
+        bool dbl      = _settings.Label.DoubleRow && sizeMode == Models.LabelSizeMode.Classic;
+        int bigLabels = (sizeMode == Models.LabelSizeMode.Split25x38 || dbl)
+            ? (int)Math.Ceiling(totalQty / 2.0)
+            : totalQty;
+
+        string modeStr = sizeMode switch
+        {
+            Models.LabelSizeMode.Split25x38  => "25×38 Split (2 labels side-by-side)",
+            Models.LabelSizeMode.Single25x50 => "2.5×5 cm Single Label",
+            _ => dbl ? "Classic Double Column (2 per label)" : "Classic Single Column"
+        };
 
         var confirm = MessageBox.Show(
             $"Ready to print:\n\n" +
@@ -296,13 +320,17 @@ public partial class MainForm : Form
         {
             ct.ThrowIfCancellationRequested();
 
-            if (_settings.Label.DoubleRow)
+            var sizeMode = _settings.Label.SizeMode;
+
+            if (sizeMode == Models.LabelSizeMode.Split25x38
+                || sizeMode == Models.LabelSizeMode.Single25x50
+                || _settings.Label.DoubleRow)
             {
-                // وضع الخانتين: نبني TSPL كامل دفعة واحدة ونبعته
-                // لأن الباركودات بتتزاوج مع بعض
+                // وضع الخانتين أو المقاسات الجديدة:
+                // نبني TSPL كامل دفعة واحدة ونبعته
                 this.Invoke(() => lblStatus.Text = "Building print job...");
                 string tspl = TsplBuilder.BuildBatch(rows, _settings.Label);
-                Logger.Info($"Sending full double-row batch to printer...");
+                Logger.Info($"Sending batch ({sizeMode}) to printer...");
                 RawPrinter.SendRaw(printerName, tspl);
                 this.Invoke(() =>
                 {
@@ -312,7 +340,7 @@ public partial class MainForm : Form
             }
             else
             {
-                // وضع الخانة الواحدة: نبعت كل صف لوحده مع progress
+                // وضع الخانة الواحدة (Classic Single): نبعت كل صف لوحده مع progress
                 foreach (var row in rows)
                 {
                     ct.ThrowIfCancellationRequested();
