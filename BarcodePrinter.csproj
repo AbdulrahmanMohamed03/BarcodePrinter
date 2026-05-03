@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net6.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>BarcodePrinter</AssemblyName>
+    <RootNamespace>BarcodePrinter</RootNamespace>
+    <Version>1.0.0</Version>
+    <Company>YourCompany</Company>
+    <Product>Barcode Batch Printer</Product>
+    <Description>TSC TDP-225 Barcode Batch Printing System</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- EPPlus for reading .xlsx files (non-commercial license) -->
+    <PackageReference Include="EPPlus" Version="6.2.10" />
+    <!-- ZXing for optional barcode preview -->
+    <PackageReference Include="ZXing.Net" Version="0.16.9" />
+    <!-- ZXing Windows Forms binding -->
+    <PackageReference Include="ZXing.Net.Bindings.Windows.Compatibility" Version="0.16.9" />
+  </ItemGroup>
+
+</Project>
