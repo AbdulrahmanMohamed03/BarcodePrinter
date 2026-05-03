@@ -15,6 +15,10 @@ public static class ExcelReader
 {
     /// <summary>
     /// Parse the Excel file at <paramref name="filePath"/>.
+    /// Supports two formats:
+    ///   2-column: Column A = Barcode, Column B = Quantity   (legacy format)
+    ///   3-column: Column A = Name,    Column B = Barcode, Column C = Quantity
+    /// Auto-detects 3-column format when column C contains non-empty data.
     /// </summary>
     /// <param name="filePath">Full path to the .xlsx file.</param>
     /// <returns>List of parsed rows (valid + invalid).</returns>
@@ -48,16 +52,47 @@ public static class ExcelReader
             Logger.Info("Detected header row in Excel, starting from row 2.");
         }
 
+        // ── Auto-detect 3-column format ───────────────────────
+        // If any data row has a non-empty column C that is a valid positive integer,
+        // treat the file as: A=Name, B=Barcode, C=Quantity.
+        // Otherwise, fall back to: A=Barcode, B=Quantity.
+        bool hasNameColumn = false;
         for (int r = startRow; r <= lastRow; r++)
         {
-            var barcode  = ws.Cells[r, 1].Text.Trim();
-            var qtyText  = ws.Cells[r, 2].Text.Trim();
+            var col3 = ws.Cells[r, 3].Text.Trim();
+            if (!string.IsNullOrWhiteSpace(col3))
+            {
+                hasNameColumn = true;
+                break;
+            }
+        }
+        if (hasNameColumn)
+            Logger.Info("Detected 3-column Excel format: Name | Barcode | Quantity.");
+        else
+            Logger.Info("Using 2-column Excel format: Barcode | Quantity.");
+
+        for (int r = startRow; r <= lastRow; r++)
+        {
+            string name, barcode, qtyText;
+
+            if (hasNameColumn)
+            {
+                name    = ws.Cells[r, 1].Text.Trim();
+                barcode = ws.Cells[r, 2].Text.Trim();
+                qtyText = ws.Cells[r, 3].Text.Trim();
+            }
+            else
+            {
+                name    = string.Empty;
+                barcode = ws.Cells[r, 1].Text.Trim();
+                qtyText = ws.Cells[r, 2].Text.Trim();
+            }
 
             // Skip completely blank rows silently
             if (string.IsNullOrWhiteSpace(barcode) && string.IsNullOrWhiteSpace(qtyText))
                 continue;
 
-            var row = new BarcodeRow { RowNumber = r };
+            var row = new BarcodeRow { RowNumber = r, Name = name };
 
             // ── Validate barcode ─────────────────────────────
             if (string.IsNullOrWhiteSpace(barcode))

@@ -381,11 +381,18 @@ partial class MainForm
         });
         grid.Columns.Add(new DataGridViewTextBoxColumn
         {
+            HeaderText = "Name",
+            Name       = "colName",
+            Width      = 200,
+            Visible    = false,  // hidden until 3-column Excel is loaded
+            DefaultCellStyle = { Font = new Font("Segoe UI", 9.5f) }
+        });
+        grid.Columns.Add(new DataGridViewTextBoxColumn
+        {
             HeaderText   = "Barcode",
             Name         = "colBarcode",
             Width = 350,
             MinimumWidth = 200,
-            //AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
             DefaultCellStyle = { Font = new Font("Consolas", 10f) }
         });
         grid.Columns.Add(new DataGridViewTextBoxColumn
